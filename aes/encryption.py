@@ -1,4 +1,3 @@
-#s_box
 
 # AES-128 Encryption Module
 # Member 2: Encryption
@@ -51,6 +50,8 @@ def state_to_bytes(state):
         for col in range(4)
         for row in range(4)
     )
+
+
 # -------------------------------------------------
 # 3. SUBBYTES
 # -------------------------------------------------
@@ -96,6 +97,8 @@ def gf_mul(a, b):
         b >>= 1
 
     return result
+
+
 # -------------------------------------------------
 # 6. MIXCOLUMNS
 # -------------------------------------------------
@@ -128,6 +131,59 @@ def mix_columns(state):
     return result
 
 
+# -------------------------------------------------
+# 7. ADDROUNDKEY
+# -------------------------------------------------
+
+def add_round_key(state, round_key):
+    """XOR the State matrix with a 16-byte round key."""
+    if len(round_key) != 16:
+        raise ValueError("Round key must contain 16 bytes")
+
+    return [
+        [
+            state[row][col] ^ round_key[4 * col + row]
+            for col in range(4)
+        ]
+        for row in range(4)
+    ]
 
 
+# -------------------------------------------------
+# 8. COMPLETE AES-128 ENCRYPTION
+# -------------------------------------------------
 
+def aes_encrypt(plaintext, round_keys):
+    """
+    Encrypt one 16-byte plaintext block using AES-128.
+
+    round_keys: list of 11 round keys, 16 bytes each.
+    """
+    if len(plaintext) != 16:
+        raise ValueError("Plaintext must be exactly 16 bytes")
+
+    if len(round_keys) != 11 or any(
+        len(key) != 16 for key in round_keys
+    ):
+        raise ValueError("AES-128 requires 11 round keys")
+
+    state = bytes_to_state(plaintext)
+
+    # Initial round
+    state = add_round_key(state, round_keys[0])
+
+    # Main rounds: 1 to 9
+    for round_number in range(1, 10):
+        state = sub_bytes(state)
+        state = shift_rows(state)
+        state = mix_columns(state)
+        state = add_round_key(
+            state, round_keys[round_number]
+        )
+
+    # Final round: no MixColumns
+    state = sub_bytes(state)
+    state = shift_rows(state)
+    state = add_round_key(state, round_keys[10])
+
+    return state_to_bytes(state)
